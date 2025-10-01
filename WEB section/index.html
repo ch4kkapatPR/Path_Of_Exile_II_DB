@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Path of Exile II</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Uncial+Antiqua&display=swap');
+
+  body {
+    margin: 0;
+    font-family: 'Uncial Antiqua', cursive;
+    color: #e6d3a3; /* gold parchment text */
+    position: relative;
+    overflow: hidden;
+  }
+
+  /* Dark blurred PoE background */
+  body::before {
+    content: "";
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    background: url('./image/poe.png') no-repeat center center fixed;
+    background-size: cover;
+    filter: blur(8px) brightness(0.5);
+    z-index: -1;
+  }
+
+  h1 {
+    text-align: center;
+    font-size: 3em;
+    margin-top: 30px;
+    color: #d4b26a; /* golden title */
+    text-shadow: 2px 2px 6px #000;
+  }
+
+  nav {
+    text-align: center;
+    margin: 20px;
+  }
+
+  nav button {
+    font-family: 'Uncial Antiqua', cursive;
+    font-size: 1.2em;
+    margin: 5px;
+    padding: 10px 20px;
+    border: 2px solid #b8924f; /* gold border */
+    border-radius: 8px;
+    background: linear-gradient(#2c1b10, #3a2a18); /* dark brown leather */
+    color: #e6d3a3;
+    cursor: pointer;
+    box-shadow: 0px 3px 8px #00000099;
+    transition: transform 0.2s, background 0.3s;
+  }
+
+  nav button:hover {
+    transform: scale(1.1);
+    background: linear-gradient(#3f2e18, #5c4420); /* glowing leather */
+  }
+
+  #content {
+  max-width: 1000px;
+  margin: auto;
+  margin-bottom: 40px;
+  padding: 25px;
+  border-radius: 15px;
+  border: 3px solid #b8924f;
+  background: rgba(20, 15, 10, 0.85);
+  box-shadow: 0px 0px 25px #000;
+
+  max-height: 70vh;   /* limit box height */
+  overflow-y: auto;   /* scroll inside box */
+}
+
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 20px;
+    font-size: 1.1em;
+  }
+
+  th, td {
+    border: 1px solid #4d3a20;
+    padding: 10px;
+    text-align: left;
+  }
+
+  th {
+    background: #3a2a18;
+    color: #e6d3a3;
+    text-shadow: 1px 1px 2px #000;
+  }
+
+  tr:nth-child(even) {
+    background: rgba(50, 40, 30, 0.8);
+  }
+
+  tr:nth-child(odd) {
+    background: rgba(70, 55, 40, 0.8);
+  }
+
+#music-toggle {
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  background: #1a1208;
+  border: 2px solid #b8924f;
+  padding: 10px 18px;
+  border-radius: 8px;
+  color: #e0c080;
+  font-family: 'MedievalSharp', cursive;
+  cursor: pointer;
+  z-index: 9999;
+  transition: background 0.3s;
+}
+
+#music-toggle:hover {
+  background: #2a1a0a;
+}
+
+  
+</style>
+</head>
+<body>
+  <h1>📜 Path of Exile II</h1>
+
+  <nav>
+        <button onclick="loadData('characters')">Characters</button>
+        <button onclick="loadData('items')">Items</button>
+        <button onclick="loadData('skills')">Skills</button>
+        <button onclick="loadData('quests')">Quests</button>
+        <button onclick="loadData('leagues')">Leagues</button>
+        <button onclick="loadData('characterItems')">Character Items</button>
+        <button onclick="loadData('characterQuests')">Character Quests</button>
+        <button onclick="loadData('characterSkills')">Character Skills</button>
+    </nav>
+
+
+  <div id="content">
+    <p>⚔️ Welcome, Exile. Choose a section of the Codex to reveal its ancient knowledge...</p>
+  </div>
+
+  <script>
+    async function loadData(type) {
+      const content = document.getElementById('content');
+      content.innerHTML = `<p>Loading ${type}...</p>`;
+      try {
+        const response = await fetch(`api/${type}.php`);
+        const data = await response.json();
+
+        if (!Array.isArray(data)) {
+          content.innerHTML = `<p style="color:red">Error loading data.</p>`;
+          return;
+        }
+
+        if (data.length === 0) {
+          content.innerHTML = `<p>No ${type} found in the codex.</p>`;
+          return;
+        }
+
+        let table = "<table><tr>";
+        for (const key in data[0]) {
+          table += `<th>${key}</th>`;
+        }
+        table += "</tr>";
+
+        data.forEach(row => {
+          table += "<tr>";
+          for (const key in row) {
+            table += `<td>${row[key]}</td>`;
+          }
+          table += "</tr>";
+        });
+
+        table += "</table>";
+        content.innerHTML = table;
+
+      } catch (e) {
+        content.innerHTML = `<p style="color:red">Failed to load ${type}.</p>`;
+      }
+    }
+  </script>
+
+  <audio id="bg-music" loop>
+  <source src="./music/poe.mp3" type="audio/mpeg">
+</audio>
+
+<button id="music-toggle">🎵 Play Music</button>
+
+<script>
+  const music = document.getElementById("bg-music");
+  const toggleBtn = document.getElementById("music-toggle");
+  let playing = false;
+
+  // Set initial volume low
+  music.volume = 0.2;
+
+  // Auto-play after page load
+  window.addEventListener("load", () => {
+    music.muted = true;
+    music.play().then(() => {
+      console.log("Music autoplay started (muted).");
+      setTimeout(() => {
+        music.muted = false;
+        fadeInMusic();
+      }, 1000);
+    }).catch(err => {
+      console.log("Autoplay blocked, waiting for user click:", err);
+    });
+  });
+
+  // Toggle button play/pause
+  toggleBtn.addEventListener("click", () => {
+    if (!playing) {
+      music.muted = false;
+      music.play();
+      toggleBtn.textContent = "⏸️ Pause Music";
+      playing = true;
+    } else {
+      music.pause();
+      toggleBtn.textContent = "🎵 Play Music";
+      playing = false;
+    }
+  });
+
+  // Smooth fade-in
+  function fadeInMusic() {
+    let vol = 0.0;
+    music.volume = vol;
+    const fade = setInterval(() => {
+      if (vol < 0.2) {
+        vol += 0.01;
+        music.volume = vol;
+      } else {
+        clearInterval(fade);
+      }
+    }, 200); // every 200ms increase
+  }
+</script>
+
+</body>
+</html>
